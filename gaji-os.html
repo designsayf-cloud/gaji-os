@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gaji.OS - Manajemen Keuangan Gaji</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03050a;
+  --panel:#08111e;
+  --panel-2:#0c1828;
+  --line:rgba(62,240,255,.18);
+  --line-strong:rgba(62,240,255,.45);
+  --text:#d6f5ff;
+  --muted:#6b879c;
+  --cyan:#3ef0ff;
+  --lime:#9dff5e;
+  --amber:#ffb13b;
+  --violet:#a98bff;
+  --rose:#ff4d6d;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  --ui:'Chakra Petch', system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--ui);min-height:100vh}
+body{overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+
+.grid-bg{position:fixed;inset:0;pointer-events:none;opacity:.07;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse at top,#000 15%,transparent 75%);
+          mask-image:radial-gradient(ellipse at top,#000 15%,transparent 75%);}
+
+.app{position:relative;max-width:1080px;margin:0 auto;padding:20px 16px 56px;display:grid;gap:18px}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Header */
+.hud-header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:40px;height:40px;border:1px solid var(--cyan);display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:14px;color:var(--cyan);box-shadow:inset 0 0 14px rgba(62,240,255,.3)}
+.brand h1{font-size:18px;font-weight:600;letter-spacing:.02em}
+.brand p{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Buttons */
+.btn{padding:10px 14px;border:1px solid var(--line-strong);background:rgba(62,240,255,.06);border-radius:4px;font-weight:500;font-size:14px;transition:background .2s,box-shadow .2s,transform .1s}
+.btn:hover{background:rgba(62,240,255,.14);box-shadow:0 0 14px rgba(62,240,255,.25)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--cyan);color:#021018;border-color:var(--cyan);font-weight:600}
+.btn-primary:hover{background:#7ff7ff;box-shadow:0 0 18px rgba(62,240,255,.5)}
+.btn-danger{border-color:rgba(255,77,109,.5);color:#ff8fa3}
+.btn-danger:hover{background:rgba(255,77,109,.12);box-shadow:0 0 14px rgba(255,77,109,.3)}
+.btn-ghost{background:transparent}
+
+/* Total card */
+.total-card{position:relative;padding:22px 22px 20px;border:1px solid var(--line-strong);border-radius:6px;background:linear-gradient(180deg,rgba(62,240,255,.06),transparent 60%),var(--panel)}
+.total-card::before,.total-card::after{content:"";position:absolute;width:20px;height:20px;border:0 solid var(--cyan)}
+.total-card::before{top:-1px;left:-1px;border-top-width:2px;border-left-width:2px}
+.total-card::after{bottom:-1px;right:-1px;border-bottom-width:2px;border-right-width:2px}
+.total-label{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.total-value{font-family:var(--mono);font-weight:800;font-size:clamp(34px,6vw,58px);color:var(--cyan);text-shadow:0 0 22px rgba(62,240,255,.4);font-variant-numeric:tabular-nums;margin:6px 0 16px;transition:color .3s}
+.total-value.neg{color:var(--rose);text-shadow:0 0 22px rgba(255,77,109,.4)}
+.composition{display:flex;height:10px;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:#050a13}
+.composition span{flex:none;width:0;height:100%;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px}
+.legend div{display:grid;gap:2px;padding:8px 10px;border-left:2px solid var(--c)}
+.legend small{color:var(--muted);font-family:var(--mono);font-size:11px}
+.legend b{font-family:var(--mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border:1px solid var(--line);background:var(--panel);border-radius:4px;color:var(--muted);font-weight:500;font-size:14px;transition:color .2s,border-color .2s,box-shadow .2s}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:var(--text);border-color:var(--c);box-shadow:inset 0 -2px 0 var(--c),0 0 16px -6px var(--c)}
+.tab .dot{width:7px;height:7px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+@media(max-width:560px){.tabs{grid-template-columns:repeat(2,1fr)}}
+
+/* Panels */
+.panel-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;display:grid;gap:18px;animation:fadeIn .35s ease}
+.panel-head h2{font-size:20px;font-weight:600}
+.panel-head p{color:var(--muted);font-size:14px;margin-top:4px;line-height:1.5}
+.hero-num{font-family:var(--mono);font-size:clamp(30px,5vw,44px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--c)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.stat{padding:12px;border:1px solid var(--line);background:var(--panel-2);border-radius:4px}
+.stat span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat b{font-family:var(--mono);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Makan ring */
+.makan-top{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+@media(max-width:620px){.makan-top{grid-template-columns:1fr;justify-items:center}.makan-top .stat-grid{width:100%}}
+.ring{position:relative;width:180px;height:180px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .bg{stroke:rgba(157,255,94,.12)}
+.ring .fg{stroke:var(--lime);stroke-linecap:round;transition:stroke-dashoffset .6s ease,stroke .3s;filter:drop-shadow(0 0 6px rgba(157,255,94,.6))}
+.ring.warn .fg{stroke:var(--rose);filter:drop-shadow(0 0 6px rgba(255,77,109,.6))}
+.ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:4px}
+.ring-center small{font-size:11px;color:var(--muted)}
+.ring-center b{font-family:var(--mono);font-size:18px;font-variant-numeric:tabular-nums}
+
+/* Log */
+.log-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px}
+.log-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.log-head h2{font-size:18px;font-weight:600}
+.log-head span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.log-list{list-style:none;display:grid;gap:6px;max-height:440px;overflow:auto;padding-right:4px}
+.log-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-left:2px solid var(--c);background:var(--panel-2);border-radius:3px;animation:fadeIn .3s ease}
+.log-cat{font-family:var(--mono);font-size:11px;color:var(--c);min-width:96px}
+.log-note{font-size:14px}
+.log-date{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:2px}
+.log-amount{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.log-item.in .log-amount{color:var(--lime)}
+.log-item.out .log-amount{color:var(--rose)}
+.log-item.transfer .log-amount{color:var(--violet)}
+.log-empty{color:var(--muted);font-size:14px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:3px}
+@media(max-width:480px){.log-item{grid-template-columns:1fr auto}.log-cat{grid-column:1/-1;min-width:0}}
+
+/* Toast */
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:60;max-width:min(360px,calc(100vw - 32px))}
+.toast{padding:12px 14px;background:var(--panel-2);border:1px solid var(--cyan);border-left-width:3px;font-size:14px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:toastIn .3s ease;transition:opacity .3s}
+.toast.err{border-color:var(--rose)}
+.toast.info{border-color:var(--amber)}
+.toast.hide{opacity:0}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(2,4,8,.72);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:50;animation:fadeIn .2s ease}
+.modal{width:min(440px,100%);background:var(--panel);border:1px solid var(--line-strong);border-radius:6px;padding:22px;box-shadow:0 0 40px rgba(62,240,255,.12);animation:fadeIn .25s ease;max-height:90vh;overflow:auto}
+.modal h3{font-size:18px;font-weight:600}
+.modal .desc{color:var(--muted);font-size:14px;margin:6px 0 16px;line-height:1.5}
+.field{display:grid;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--muted)}
+.field input{background:#050a13;border:1px solid var(--line);border-radius:4px;padding:11px 12px;font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums}
+.field input:focus{border-color:var(--cyan)}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="hud-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">GOS</div>
+      <div>
+        <h1>Gaji.OS</h1>
+        <p id="activeDate"></p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" data-action="alokasi">Input gaji / alokasi</button>
+      <button class="btn btn-ghost btn-danger" data-action="reset">Reset data</button>
+    </div>
+  </header>
+
+  <section class="total-card" aria-live="polite">
+    <div class="total-label">Total saldo global</div>
+    <div class="total-value" id="totalValue">Rp 0</div>
+    <div class="composition" aria-hidden="true">
+      <span data-seg="makan" style="background:var(--lime)"></span>
+      <span data-seg="transport" style="background:var(--cyan)"></span>
+      <span data-seg="tabungan" style="background:var(--amber)"></span>
+      <span data-seg="cadangan" style="background:var(--violet)"></span>
+    </div>
+    <div class="legend">
+      <div style="--c:var(--lime)"><small>Makan</small><b data-val="makan">Rp 0</b></div>
+      <div style="--c:var(--cyan)"><small>Transport</small><b data-val="transport">Rp 0</b></div>
+      <div style="--c:var(--amber)"><small>Tabungan</small><b data-val="tabungan">Rp 0</b></div>
+      <div style="--c:var(--violet)"><small>Dana cadangan</small><b data-val="cadangan">Rp 0</b></div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Kategori">
+    <button class="tab" role="tab" data-tab="makan" aria-selected="true" style="--c:var(--lime)"><span class="dot"></span>Makan</button>
+    <button class="tab" role="tab" data-tab="transport" aria-selected="false" style="--c:var(--cyan)"><span class="dot"></span>Transport</button>
+    <button class="tab" role="tab" data-tab="tabungan" aria-selected="false" style="--c:var(--amber)"><span class="dot"></span>Tabungan</button>
+    <button class="tab" role="tab" data-tab="cadangan" aria-selected="false" style="--c:var(--violet)"><span class="dot"></span>Dana Cadangan</button>
+  </nav>
+
+  <!-- Makan -->
+  <section class="panel-card" data-panel="makan" style="--c:var(--lime)">
+    <div class="panel-head">
+      <h2>Jatah makan harian</h2>
+      <p>Jatah dibagi rata ke setiap hari bulan ini. Hari yang sudah lewat dan sisa harian otomatis masuk Dana Cadangan.</p>
+    </div>
+    <div class="makan-top">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 180 180" aria-hidden="true">
+          <circle class="bg" cx="90" cy="90" r="78"></circle>
+          <circle class="fg" id="ringFg" cx="90" cy="90" r="78"></circle>
+        </svg>
+        <div class="ring-center">
+          <small>Saldo hari ini</small>
+          <b id="dailyBal">Rp 0</b>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><span>Sisa jatah bulan ini</span><b id="makanPool">Rp 0</b></div>
+        <div class="stat"><span>Kuota per hari</span><b id="makanQuota">Rp 0</b></div>
+        <div class="stat"><span>Terpakai hari ini</span><b id="makanSpent">Rp 0</b></div>
+        <div class="stat"><span>Sisa hari di bulan ini</span><b id="makanDays">0 hari</b></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="makan-add">Tambah dana (rezeki)</button>
+      <button class="btn" data-action="makan-spend">Beli makan</button>
+    </div>
+  </section>
+
+  <!-- Transport -->
+  <section class="panel-card" data-panel="transport" style="--c:var(--cyan)" hidden>
+    <div class="panel-head">
+      <h2>Transport bulanan</h2>
+      <p id="transportMonth">Sisa saldo otomatis masuk Dana Cadangan saat bulan berganti.</p>
+    </div>
+    <div class="hero-num" id="transportBal">Rp 0</div>
+    <div class="stat-grid">
+      <div class="stat"><span>Terpakai bulan ini</span><b id="transportSpent">Rp 0</b></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="transport-add">Tambah dana</button>
+      <button class="btn" data-action="transport-spend">Kurangi saldo</button>
+    </div>
+  </section>
+
+  <!-- Tabungan -->
+  <section class="panel-card" data-panel="tabungan" style="--c:var(--amber)" hidden>
+    <div class="panel-head">
+      <h2>Tabungan</h2>
+      <p>Simpanan utama yang tidak ikut rollover bulanan.</p>
+    </div>
+    <div class="hero-num" id="tabunganBal">Rp 0</div>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="tabungan-add">Tambah tabungan</button>
+      <button class="btn" data-action="tabungan-withdraw">Tarik / kurangi</button>
+    </div>
+  </section>
+
+  <!-- Dana Cadangan -->
+  <section class="panel-card" data-panel="cadangan" style="--c:var(--violet)" hidden>
+    <div class="panel-head">
+      <h2>Dana cadangan</h2>
+      <p>Masuk otomatis dari sisa harian makan dan sisa transport. Pengeluaran dicatat manual.</p>
+    </div>
+    <div class="hero-num" id="cadanganBal">Rp 0</div>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="cadangan-add">Tambah dana</button>
+      <button class="btn" data-action="cadangan-use">Gunakan / kurangi</button>
+    </div>
+  </section>
+
+  <!-- Riwayat -->
+  <section class="log-card">
+    <div class="log-head">
+      <h2>Riwayat transaksi</h2>
+      <span id="logCount">0 catatan</span>
+    </div>
+    <ul class="log-list" id="logList"></ul>
+  </section>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p class="desc" id="modalDesc"></p>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="modalCancel">Batal</button>
+      <button type="button" class="btn btn-primary" id="modalSubmit">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* ============ Konstanta & utilitas ============ */
+const KEY = 'gajios-v1';
+const CATS = { makan:'Makan', transport:'Transport', tabungan:'Tabungan', cadangan:'Dana Cadangan' };
+const COLORS = { makan:'#9dff5e', transport:'#3ef0ff', tabungan:'#ffb13b', cadangan:'#a98bff' };
+const $ = s => document.querySelector(s);
+
+const rp = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Math.round(n||0));
+const parseMoney = s => Number(String(s).replace(/\D/g,'')) || 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayKey = () => ymd(new Date());
+const parseYMD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = parseYMD(s); d.setDate(d.getDate()+n); return ymd(d); };
+const monthOf = s => s.slice(0,7);
+const daysInMonth = s => { const d = parseYMD(s); return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); };
+const dayOf = s => parseYMD(s).getDate();
+const sisaHari = s => daysInMonth(s) - dayOf(s) + 1;   // termasuk hari ini
+const fmtDate = s => parseYMD(s).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtShort = s => parseYMD(s).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+const fmtMonth = s => parseYMD(s).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+
+/* ============ State ============ */
+// S.active selalu mengikuti kalender nyata (hari ini).
+const freshState = () => ({
+  active: todayKey(),
+  makan: { month:'', pool:0, quota:0, spent:0 }, // pool = sisa jatah bulan ini; quota = kuota per hari
+  transport: { bal:0, spentMonth:0 },
+  tabungan: 0,
+  cadangan: 0,
+  log: []
+});
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){
+      const base = freshState();
+      const s = JSON.parse(raw);
+      return { ...base, ...s, makan:{...base.makan, ...s.makan}, transport:{...base.transport, ...s.transport} };
+    }
+  }catch(e){ /* data rusak: mulai dari awal */ }
+  return freshState();
+}
+let S = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+function log(cat, type, amount, note){
+  S.log.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    date: S.active, cat, type, amount, note, at: Date.now()
+  });
+  if(S.log.length > 300) S.log.length = 300;
+}
+
+/* ============ Logika saldo ============ */
+const makanDaily = () => S.makan.quota - S.makan.spent;
+const total = () => Math.max(0, S.makan.pool) + S.transport.bal + S.tabungan + S.cadangan;
+
+/* Alokasi gaji untuk makan.
+   Jatah harian = nominal ÷ jumlah hari bulan ini.
+   Hari-hari yang sudah lewat di bulan ini (mis. tanggal 1 dan 2 saat input dilakukan
+   tanggal 3) langsung masuk Dana Cadangan secara otomatis. Sisanya menjadi jatah berjalan. */
+function addMakanAlokasi(amount, note){
+  const D = daysInMonth(S.active);
+  const day = dayOf(S.active);
+  const dailyAdd = amount / D;
+  const passed = dailyAdd * (day - 1);
+  if(passed > 0){
+    S.cadangan += passed;
+    log('makan','transfer',passed, `Hari 1 s/d ${day-1} belum dialokasikan, masuk Dana Cadangan`);
+  }
+  S.makan.quota += dailyAdd;
+  S.makan.pool += dailyAdd * sisaHari(S.active);
+  log('makan','in',amount, note || 'Alokasi makan');
+}
+
+// Rezeki tambahan di tengah bulan: dibagi rata ke sisa hari (termasuk hari ini)
+function addMakan(amount, note){
+  const sisa = sisaHari(S.active);
+  S.makan.pool += amount;
+  S.makan.quota += amount / sisa;
+  log('makan','in',amount, note || 'Tambah dana makan');
+}
+function spendMakan(amount, note){
+  S.makan.pool -= amount;
+  S.makan.spent += amount;
+  log('makan','out',amount, note || 'Beli makan');
+}
+function addTransport(amount, note){
+  S.transport.bal += amount;
+  log('transport','in',amount, note || 'Tambah dana transport');
+}
+function spendTransport(amount, note){
+  S.transport.bal -= amount;
+  S.transport.spentMonth += amount;
+  log('transport','out',amount, note || 'Pengeluaran transport');
+}
+function addTabungan(amount, note){ S.tabungan += amount; log('tabungan','in',amount, note || 'Tambah tabungan'); }
+function tarikTabungan(amount, note){ S.tabungan -= amount; log('tabungan','out',amount, note || 'Tarik tabungan'); }
+function addCadangan(amount, note){ S.cadangan += amount; log('cadangan','in',amount, note || 'Tambah dana cadangan'); }
+function pakaiCadangan(amount, note){ S.cadangan -= amount; log('cadangan','out',amount, note || 'Gunakan dana cadangan'); }
+
+/* Satu langkah pergantian hari, dipanggil otomatis mengikuti kalender.
+   - Sisa harian makan -> Dana Cadangan, kuota dihitung ulang untuk sisa hari.
+   - Saat bulan berganti: sisa jatah makan dan sisa transport -> Dana Cadangan. */
+function stepDay(){
+  const cur = S.active, nxt = addDays(cur,1), m = S.makan;
+
+  if(monthOf(nxt) !== monthOf(cur)){
+    const sweepMakan = Math.max(0, m.pool);
+    if(sweepMakan > 0){
+      S.cadangan += sweepMakan;
+      log('makan','transfer',sweepMakan, 'Sisa jatah makan akhir bulan ke Dana Cadangan');
+    }
+    m.month = monthOf(nxt); m.pool = 0; m.quota = 0; m.spent = 0;
+
+    const sisaTransport = Math.max(0, S.transport.bal);
+    if(sisaTransport > 0){
+      S.cadangan += sisaTransport;
+      log('transport','transfer',sisaTransport, 'Rollover sisa transport ke Dana Cadangan');
+    }
+    S.transport.bal = 0; S.transport.spentMonth = 0;
+    S.active = nxt;
+    return;
+  }
+
+  const sweep = Math.max(0, m.quota - m.spent);
+  if(sweep > 0){
+    m.pool -= sweep;
+    S.cadangan += sweep;
+    log('makan','transfer',sweep, `Sisa harian ${fmtShort(cur)} ke Dana Cadangan`);
+  }
+  m.quota = Math.max(0, m.pool) / sisaHari(nxt);
+  m.spent = 0;
+  S.active = nxt;
+}
+
+function syncToToday(){
+  const today = todayKey();
+  let guard = 0;
+  while(S.active < today && guard++ < 1000) stepDay();
+}
+
+/* ============ Render ============ */
+function render(){
+  const t = total();
+  const tv = $('#totalValue');
+  tv.textContent = rp(t);
+  tv.classList.toggle('neg', t < 0);
+
+  $('#activeDate').textContent = fmtDate(S.active);
+
+  const vals = { makan:Math.max(0,S.makan.pool), transport:Math.max(0,S.transport.bal), tabungan:Math.max(0,S.tabungan), cadangan:Math.max(0,S.cadangan) };
+  for(const k in vals){
+    document.querySelector(`[data-seg="${k}"]`).style.width = (t > 0 ? vals[k]/t*100 : 0) + '%';
+    document.querySelector(`[data-val="${k}"]`).textContent = rp(vals[k]);
+  }
+
+  // Makan
+  const daily = makanDaily(), q = S.makan.quota;
+  const pct = q > 0 ? Math.max(0, Math.min(1, daily/q)) : 0;
+  const C = 2 * Math.PI * 78;
+  const fg = $('#ringFg');
+  fg.style.strokeDasharray = C;
+  fg.style.strokeDashoffset = C * (1 - pct);
+  $('#ring').classList.toggle('warn', daily < 0);
+  $('#dailyBal').textContent = rp(daily);
+  $('#makanPool').textContent = rp(S.makan.pool);
+  $('#makanQuota').textContent = rp(q);
+  $('#makanSpent').textContent = rp(S.makan.spent);
+  $('#makanDays').textContent = `${sisaHari(S.active)} hari`;
+
+  // Transport
+  $('#transportBal').textContent = rp(S.transport.bal);
+  $('#transportSpent').textContent = rp(S.transport.spentMonth);
+  $('#transportMonth').textContent = `${fmtMonth(S.active)}. Sisa saldo otomatis masuk Dana Cadangan saat bulan berganti.`;
+
+  // Tabungan & cadangan
+  $('#tabunganBal').textContent = rp(S.tabungan);
+  $('#cadanganBal').textContent = rp(S.cadangan);
+
+  renderLog();
+}
+
+function renderLog(){
+  const ul = $('#logList');
+  $('#logCount').textContent = `${S.log.length} catatan`;
+  if(!S.log.length){
+    ul.innerHTML = '<li class="log-empty">Belum ada transaksi. Mulai dari Input gaji / alokasi.</li>';
+    return;
+  }
+  ul.innerHTML = S.log.map(e => {
+    const sign = e.type === 'in' ? '+' : e.type === 'out' ? '−' : '→';
+    return `<li class="log-item ${e.type}" style="--c:${COLORS[e.cat]}">
+      <div class="log-cat">${CATS[e.cat]}</div>
+      <div><span class="log-note">${esc(e.note)}</span><span class="log-date">${fmtDate(e.date)}</span></div>
+      <div class="log-amount">${sign} ${rp(e.amount)}</div>
+    </li>`;
+  }).join('');
+}
+
+/* ============ Notifikasi ============ */
+function toast(msg, type='ok'){
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'err' ? ' err' : type === 'info' ? ' info' : '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+
+/* ============ Modal & aksi ============ */
+const done = msg => ({ ok:true, msg });
+const fail = msg => ({ ok:false, msg });
+const amountField = { key:'amount', label:'Nominal', money:true };
+const noteField = { key:'note', label:'Keterangan (opsional)' };
+
+const ACTIONS = {
+  'alokasi': {
+    title:'Input gaji / alokasi',
+    desc:'Isi nominal untuk tiap kategori. Kolom yang dikosongkan akan dilewati.',
+    submit:'Simpan alokasi',
+    fields:[
+      { key:'makan', label:'Makan', money:true },
+      { key:'transport', label:'Transport', money:true },
+      { key:'tabungan', label:'Tabungan', money:true },
+      { key:'cadangan', label:'Dana cadangan', money:true }
+    ],
+    run: v => {
+      const sum = v.makan + v.transport + v.tabungan + v.cadangan;
+      if(sum <= 0) return fail('Isi minimal satu nominal.');
+      if(v.makan > 0) addMakanAlokasi(v.makan, 'Alokasi gaji makan');
+      if(v.transport > 0) addTransport(v.transport, 'Alokasi gaji transport');
+      if(v.tabungan > 0) addTabungan(v.tabungan, 'Alokasi gaji tabungan');
+      if(v.cadangan > 0) addCadangan(v.cadangan, 'Alokasi gaji cadangan');
+      return done('Alokasi gaji tersimpan.');
+    }
+  },
+  'makan-add': {
+    title:'Tambah dana makan',
+    desc:'Dana tambahan dibagi rata ke sisa hari di bulan ini.',
+    submit:'Tambahkan',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      addMakan(v.amount, v.note);
+      return done('Dana makan ditambahkan. Kuota harian diperbarui.');
+    }
+  },
+  'makan-spend': {
+    title:'Beli makan',
+    desc:'Mengurangi saldo harian hari ini.',
+    submit:'Catat pengeluaran',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      if(v.amount > S.makan.pool) return fail('Jatah makan bulan ini tidak cukup.');
+      spendMakan(v.amount, v.note);
+      return makanDaily() < 0
+        ? done('Dicatat. Saldo harian sekarang minus.')
+        : done('Pengeluaran makan dicatat.');
+    }
+  },
+  'transport-add': {
+    title:'Tambah dana transport',
+    desc:'Menambah saldo transport bulan ini.',
+    submit:'Tambahkan',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      addTransport(v.amount, v.note);
+      return done('Dana transport ditambahkan.');
+    }
+  },
+  'transport-spend': {
+    title:'Kurangi saldo transport',
+    desc:'Catat pengeluaran transport bulan ini.',
+    submit:'Catat pengeluaran',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      if(v.amount > S.transport.bal) return fail('Saldo transport tidak cukup.');
+      spendTransport(v.amount, v.note);
+      return done('Pengeluaran transport dicatat.');
+    }
+  },
+  'tabungan-add': {
+    title:'Tambah tabungan',
+    desc:'Menambah total tabungan.',
+    submit:'Tambahkan',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      addTabungan(v.amount, v.note);
+      return done('Tabungan ditambahkan.');
+    }
+  },
+  'tabungan-withdraw': {
+    title:'Tarik / kurangi tabungan',
+    desc:'Mengurangi total tabungan.',
+    submit:'Tarik',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      if(v.amount > S.tabungan) return fail('Saldo tabungan tidak cukup.');
+      tarikTabungan(v.amount, v.note);
+      return done('Tabungan berhasil ditarik.');
+    }
+  },
+  'cadangan-add': {
+    title:'Tambah dana cadangan',
+    desc:'Menambah dana cadangan secara manual.',
+    submit:'Tambahkan',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      addCadangan(v.amount, v.note);
+      return done('Dana cadangan ditambahkan.');
+    }
+  },
+  'cadangan-use': {
+    title:'Gunakan dana cadangan',
+    desc:'Mengurangi dana cadangan.',
+    submit:'Gunakan',
+    fields:[amountField, noteField],
+    run: v => {
+      if(v.amount <= 0) return fail('Nominal harus lebih dari nol.');
+      if(v.amount > S.cadangan) return fail('Dana cadangan tidak cukup.');
+      pakaiCadangan(v.amount, v.note);
+      return done('Dana cadangan digunakan.');
+    }
+  },
+  'reset': {
+    title:'Reset semua data?',
+    desc:'Semua saldo dan riwayat transaksi akan dihapus permanen dari browser ini.',
+    submit:'Ya, hapus semua',
+    danger:true,
+    fields:[],
+    run: () => {
+      localStorage.removeItem(KEY);
+      S = freshState();
+      S.makan.month = monthOf(S.active);
+      return done('Semua data berhasil direset.');
+    }
+  }
+};
+
+let currentAction = null;
+
+function openModal(key){
+  const cfg = ACTIONS[key];
+  currentAction = key;
+  $('#modalTitle').textContent = cfg.title;
+  $('#modalDesc').textContent = cfg.desc;
+  $('#modalFields').innerHTML = cfg.fields.map(f => f.money
+    ? `<div class="field"><label for="f-${f.key}">${f.label}</label><input id="f-${f.key}" class="money" inputmode="numeric" placeholder="Rp 0" autocomplete="off"></div>`
+    : `<div class="field"><label for="f-${f.key}">${f.label}</label><input id="f-${f.key}" type="text" placeholder="Contoh: makan siang" autocomplete="off"></div>`
+  ).join('');
+  const submit = $('#modalSubmit');
+  submit.textContent = cfg.submit;
+  submit.className = 'btn ' + (cfg.danger ? 'btn-danger' : 'btn-primary');
+  $('#overlay').hidden = false;
+  const first = $('#modalFields input');
+  (first || submit).focus();
+}
+
+function closeModal(){
+  $('#overlay').hidden = true;
+  currentAction = null;
+}
+
+function submitModal(){
+  if(!currentAction) return;
+  const cfg = ACTIONS[currentAction];
+  const v = {};
+  cfg.fields.forEach(f => {
+    const el = $('#f-' + f.key);
+    v[f.key] = f.money ? parseMoney(el.value) : el.value.trim();
+  });
+  const res = cfg.run(v);
+  if(res.ok){
+    save();
+    render();
+    closeModal();
+  }
+  toast(res.msg, res.ok ? 'ok' : 'err');
+}
+
+// Format otomatis angka dengan pemisah ribuan saat mengetik
+document.addEventListener('input', e => {
+  if(e.target.matches('.money')){
+    const d = e.target.value.replace(/\D/g,'');
+    e.target.value = d ? Number(d).toLocaleString('id-ID') : '';
+  }
+});
+
+// Tombol simpan: klik langsung, dan tombol Enter di dalam kolom isian
+$('#modalSubmit').addEventListener('click', submitModal);
+$('#overlay').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); submitModal(); }
+});
+$('#modalCancel').addEventListener('click', closeModal);
+$('#overlay').addEventListener('click', e => { if(e.target.id === 'overlay') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#overlay').hidden) closeModal(); });
+
+// Delegasi klik tombol aksi
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if(btn) openModal(btn.dataset.action);
+});
+
+// Pindah tab
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', String(x === tab)));
+  document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
+}));
+
+/* ============ Sinkronisasi kalender nyata ============ */
+function tick(){
+  const before = S.cadangan;
+  syncToToday();
+  save();
+  render();
+  if(S.cadangan > before) toast('Hari berganti. Sisa jatah otomatis masuk Dana Cadangan.', 'info');
+}
+
+/* ============ Inisialisasi ============ */
+function init(){
+  if(!S.makan.month) S.makan.month = monthOf(S.active);
+  tick();
+}
+
+init();
+setInterval(tick, 30000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
+</script>
+</body>
+</html>
